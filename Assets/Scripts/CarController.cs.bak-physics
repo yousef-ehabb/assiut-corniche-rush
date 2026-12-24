@@ -1,0 +1,272 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+// Street-racing arcade car controller for two players on the same keyboard.
+// Player 1 (default Assiut Taxi): W A S D + Left Shift for turbo, R to respawn.
+// Player 2 (default Nile Microbus): Arrow keys + Right Shift for turbo, Backspace to respawn.
+[RequireComponent(typeof(Rigidbody))]
+public class CarController : MonoBehaviour
+{
+    [Header("Player & Tuning")]
+    public int playerNumber = 1;
+    public float acceleration = 28f;
+    public float maxSpeed = 25f;
+    public float turnSpeed = 110f;
+    public float brakeForce = 44f;
+    public float turboMultiplier = 1.48f;
+
+    [Header("Nitro Tank")]
+    public float nitroDrainRate = 0.42f;
+    public float nitroRefillRate = 0.22f;
+
+    [Header("Visuals & Effects")]
+    public Transform[] wheels;
+    public ParticleSystem nitroFlames;
+    public ParticleSystem tireSmoke;
+    public ParticleSystem collisionSparks;
+    public GameObject shieldVisual;
+    public GameObject brakeGlowObject;
+
+    [Header("Audio")]
+    public AudioSource engineSound;
+    public AudioSource crashSound;
+
+    Rigidbody rb;
+    float throttle;
+    float steering;
+    bool wantsTurbo;
+    bool usingTurbo;
+    float slowTimer;
+    float boostFxTimer;
+    float crashCooldown;
+    float sparkCooldown;
+    float nitroAmount = 1f;
+
+    public float SpeedKmh { get; private set; }
+    public float NitroNormalized => nitroAmount;
+    public bool ShieldActive { get; set; }
+    public bool CanControl { get; set; } = true;
+    public bool IsSlowed => slowTimer > 0f;
+    public bool IsTurboActive => usingTurbo || boostFxTimer > 0f;
+    public bool IsBraking => throttle < -0.1f;
+
+    void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        // Low center of mass keeps vehicles stable during high-speed drifts and ramp landings.
+        rb.centerOfMass = new Vector3(0f, -0.45f, 0f);
+        // Cap depenetration speed so road seams can never catapult a vehicle into the air.
+        rb.maxDepenetrationVelocity = 4.0f;
+    }
+
+    void Update()
+    {
+        ReadInput();
+        SpeedKmh = rb.linearVelocity.magnitude * 3.6f;
+
+        if (crashCooldown > 0f) crashCooldown -= Time.deltaTime;
+        if (sparkCooldown > 0f) sparkCooldown -= Time.deltaTime;
+        if (boostFxTimer > 0f) boostFxTimer -= Time.deltaTime;
+
+        // Drain nitro while boosting with Shift; refill smoothly when cruising.
+        bool canBoost = CanControl && Time.timeScale > 0.01f && wantsTurbo && throttle > 0.1f && nitroAmount > 0.02f;
+        usingTurbo = canBoost;
+        if (usingTurbo)
+            nitroAmount = Mathf.Clamp01(nitroAmount - nitroDrainRate * Time.deltaTime);
+        else if (Time.timeScale > 0.01f)
+            nitroAmount = Mathf.Clamp01(nitroAmount + nitroRefillRate * Time.deltaTime);
+
+        // Spin wheel transforms proportional to forward/reverse speed.
+        float forwardSign = Vector3.Dot(rb.linearVelocity, transform.forward) >= 0f ? 1f : -1f;
+        if (wheels != null)
+        {
+            foreach (Transform wheel in wheels)
+            {
+                if (wheel != null)
+                    wheel.Rotate(Vector3.right * (SpeedKmh * forwardSign * Time.deltaTime * 5.5f));
+            }
+        }
+
+        // Toggle active Shield energy aura.
+        if (shieldVisual != null && shieldVisual.activeSelf != ShieldActive)
+            shieldVisual.SetActive(ShieldActive);
+
+        // Toggle bright rear brake-light flare while braking/reversing.
+        if (brakeGlowObject != null && brakeGlowObject.activeSelf != IsBraking)
+            brakeGlowObject.SetActive(IsBraking);
+
+        // Afterburner nitro flames during Shift turbo or Nitro pad burst.
+        if (nitroFlames != null)
+        {
+            if (IsTurboActive && !nitroFlames.isPlaying) nitroFlames.Play();
+            else if (!IsTurboActive && nitroFlames.isPlaying) nitroFlames.Stop();
+        }
+
+        // Tire smoke when drifting through corners, braking hard, or boosting.
+        if (tireSmoke != null)
+        {
+            bool shouldSmoke = SpeedKmh > 16f && (Mathf.Abs(steering) > 0.18f || IsTurboActive || (IsBraking && SpeedKmh > 30f));
+            if (shouldSmoke && !tireSmoke.isPlaying) tireSmoke.Play();
+            else if (!shouldSmoke && tireSmoke.isPlaying) tireSmoke.Stop();
+        }
+
+        // Modulate engine pitch and volume with speed; mute while paused.
+        if (engineSound != null)
+        {
+            engineSound.volume = Time.timeScale > 0.01f ? (IsTurboActive ? 0.30f : 0.22f) : 0f;
+            engineSound.pitch = 0.85f + Mathf.Clamp01(SpeedKmh / 130f) * 1.15f;
+        }
+    }
+
+    void ReadInput()
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb == null || !CanControl || Time.timeScale <= 0.01f)
+        {
+            throttle = 0f;
+            steering = 0f;
+            wantsTurbo = false;
+            return;
+        }
+
+        if (playerNumber == 1)
+        {
+            throttle = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
+            steering = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
+            wantsTurbo = kb.leftShiftKey.isPressed;
+
+            if (kb.rKey.wasPressedThisFrame)
+                RaceManager.Instance?.RespawnCarAtLastCheckpoint(this);
+        }
+        else
+        {
+            throttle = (kb.upArrowKey.isPressed ? 1f : 0f) - (kb.downArrowKey.isPressed ? 1f : 0f);
+            steering = (kb.rightArrowKey.isPressed ? 1f : 0f) - (kb.leftArrowKey.isPressed ? 1f : 0f);
+            wantsTurbo = kb.rightShiftKey.isPressed;
+
+            if (kb.backspaceKey.wasPressedThisFrame)
+                RaceManager.Instance?.RespawnCarAtLastCheckpoint(this);
+        }
+    }
+
+    void FixedUpdate()
+    {
+        if (slowTimer > 0f) slowTimer -= Time.fixedDeltaTime;
+        float slowFactor = slowTimer > 0f ? 0.45f : 1f;
+
+        Vector3 forwardVel = Vector3.Project(rb.linearVelocity, transform.forward);
+        float currentSpeed = forwardVel.magnitude * Mathf.Sign(Vector3.Dot(rb.linearVelocity, transform.forward));
+        float topSpeed = maxSpeed * (usingTurbo ? turboMultiplier : 1f) * slowFactor;
+
+        if (throttle > 0f && currentSpeed < topSpeed)
+        {
+            rb.AddForce(transform.forward * (acceleration * (usingTurbo ? turboMultiplier : 1f)), ForceMode.Acceleration);
+        }
+        else if (throttle < 0f)
+        {
+            if (currentSpeed > 1f)
+                rb.AddForce(-transform.forward * brakeForce, ForceMode.Acceleration);
+            else if (currentSpeed > -11f)
+                rb.AddForce(-transform.forward * (acceleration * 0.6f), ForceMode.Acceleration);
+        }
+
+        // Steering scales with speed so the car handles smoothly.
+        float steerAmount = steering * turnSpeed * Time.fixedDeltaTime;
+        steerAmount *= Mathf.Clamp01(Mathf.Abs(currentSpeed) / 6f);
+        if (currentSpeed < -0.5f) steerAmount = -steerAmount;
+        rb.MoveRotation(rb.rotation * Quaternion.Euler(0f, steerAmount, 0f));
+
+        // Street-racing lateral grip prevents excessive sideways sliding.
+        Vector3 sideways = Vector3.Project(rb.linearVelocity, transform.right);
+        rb.AddForce(-sideways * 8.5f, ForceMode.Acceleration);
+
+        // Upright stabilization keeps cars from flipping upside down after high bridge jumps.
+        if (Vector3.Dot(transform.up, Vector3.up) < 0.85f)
+        {
+            Vector3 uprightTorque = Vector3.Cross(transform.up, Vector3.up) * 14f;
+            rb.AddTorque(uprightTorque - rb.angularVelocity * 2f, ForceMode.Acceleration);
+        }
+    }
+
+    public void ApplyBoost(float power)
+    {
+        boostFxTimer = 1.35f;
+        nitroAmount = Mathf.Clamp01(nitroAmount + 0.55f);
+        rb.AddForce(transform.forward * power, ForceMode.VelocityChange);
+        RaceManager.Instance?.ShowToast(this, "NITRO BOOST!", ToastStyle.Gold, 1.3f);
+    }
+
+    public void ApplyJump(float upwardPower, float forwardPower)
+    {
+        boostFxTimer = 1.0f;
+        rb.AddForce(Vector3.up * upwardPower + transform.forward * forwardPower, ForceMode.VelocityChange);
+        RaceManager.Instance?.ShowToast(this, "AIR LAUNCH!", ToastStyle.Cyan, 1.2f);
+    }
+
+    public void ApplySlow(float seconds)
+    {
+        if (ShieldActive)
+        {
+            ShieldActive = false;
+            RaceManager.Instance?.ShowToast(this, "SHIELD BLOCKED OIL!", ToastStyle.Cyan, 1.6f);
+            return;
+        }
+        slowTimer = seconds;
+        RaceManager.Instance?.ShowToast(this, "OIL SLICK!", ToastStyle.Red, 1.8f);
+    }
+
+    public void Respawn(Vector3 position, Quaternion rotation)
+    {
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        slowTimer = 0f;
+        transform.SetPositionAndRotation(position + Vector3.up * 0.8f, rotation);
+        RaceManager.Instance?.ShowToast(this, "RESPAWNED", ToastStyle.Cyan, 1.0f);
+    }
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (collision.contactCount == 0) return;
+        float impact = collision.relativeVelocity.magnitude;
+        Vector3 normal = collision.GetContact(0).normal;
+        // Ignore routine flat road/ramp contact so driving over seams never triggers fake sparks or crash audio.
+        bool isWallOrCarHit = Mathf.Abs(normal.y) < 0.62f;
+        if (isWallOrCarHit && impact > 4.8f)
+        {
+            if (crashSound != null && crashCooldown <= 0f)
+            {
+                crashSound.Play();
+                crashCooldown = 0.25f;
+            }
+            TriggerSparks(collision, 18);
+            ChaseCamera.ShakeForPlayer(playerNumber, Mathf.Clamp(impact * 0.022f, 0.08f, 0.34f), 0.22f);
+        }
+        else if (!isWallOrCarHit && impact > 11.5f)
+        {
+            // Subtle landing thud camera shake after big Track 2 bridge jumps.
+            ChaseCamera.ShakeForPlayer(playerNumber, Mathf.Clamp((impact - 9f) * 0.015f, 0.06f, 0.20f), 0.16f);
+        }
+    }
+
+    void OnCollisionStay(Collision collision)
+    {
+        if (SpeedKmh > 35f && sparkCooldown <= 0f && collision.contactCount > 0)
+        {
+            Vector3 normal = collision.GetContact(0).normal;
+            if (Mathf.Abs(normal.y) < 0.45f)
+            {
+                TriggerSparks(collision, 7);
+                sparkCooldown = 0.10f;
+            }
+        }
+    }
+
+    void TriggerSparks(Collision collision, int count)
+    {
+        if (collisionSparks != null && collision.contactCount > 0)
+        {
+            collisionSparks.transform.position = collision.GetContact(0).point + Vector3.up * 0.1f;
+            collisionSparks.Emit(count);
+        }
+    }
+}

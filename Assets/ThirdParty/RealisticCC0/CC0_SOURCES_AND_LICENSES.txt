@@ -1,0 +1,73 @@
+================================================================================
+THIRD-PARTY REALISTIC 3D MODELS, PBR TEXTURES & HDRI SKYBOXES — LICENSES & LINKS
+Project: Alexandria Corniche Rush (Unity 6.6 URP — CS General Sec 6)
+All assets below are licensed under Creative Commons Zero (CC0 1.0 Universal —
+Public Domain: https://creativecommons.org/publicdomain/zero/1.0/)
+================================================================================
+
+1. REALISTIC VEHICLES (Mint CC0 3D Model Library — https://github.com/mintdotgg/free-3d-models)
+   - Player 1 Sedan (Alexandria Black-and-Yellow Taxi):
+     Model: "Yellow Taxi Cab" (18,858 triangles, PBR Albedo/ORM/Normal, restyled with two-tone Alexandria Black & Yellow livery + emissive lights)
+     Source URL: https://mint.gg/free-3d-models/yellow-taxi-cab
+     Direct GLB: https://mint.gg/free-3d-models/download/yellow-taxi-cab.glb
+     License: CC0 1.0 Universal (Public Domain)
+
+   - Player 2 Microbus (Egyptian Toyota HiAce-style White & Blue Microbus):
+     Model: "Egyptian Microbus" (19,398 triangles, PBR Albedo/ORM/Normal, 4 separated wheel meshes + emissive lights)
+     Source URL: https://mint.gg/free-3d-models/egyptian-microbus
+     Direct GLB: https://mint.gg/free-3d-models/download/egyptian-microbus.glb
+     License: CC0 1.0 Universal (Public Domain)
+
+2. REALISTIC CORNICHE ENVIRONMENT MODELS (Mint CC0 Library & Poly Haven CC0)
+   - Egyptian Brick/Concrete Apartment Building:
+     https://mint.gg/free-3d-models/egyptian-apartment-building (CC0 1.0)
+   - Mediterranean Art Deco Apartment Building:
+     https://mint.gg/free-3d-models/art-deco-apartment-building (CC0 1.0)
+   - Seaside Corniche Hotel Building:
+     https://mint.gg/free-3d-models/hotel-building (CC0 1.0)
+   - Egyptian Date Palm & Coastal Coconut Palm:
+     https://mint.gg/free-3d-models/date-palm-tree (CC0 1.0)
+     https://mint.gg/free-3d-models/coconut-palm-tree (CC0 1.0)
+   - Alexandria Modern Blue Tram:
+     https://mint.gg/free-3d-models/blue-modern-tram (CC0 1.0)
+   - Curved Highway LED Streetlamp:
+     https://mint.gg/free-3d-models/modern-led-street-light (CC0 1.0)
+   - Steel Highway Roadside Billboard Structure:
+     https://mint.gg/free-3d-models/blank-roadside-billboard (CC0 1.0)
+   - Photoscanned Highway Concrete Jersey Road Barrier (FBX + 1K PBR):
+     https://polyhaven.com/a/concrete_road_barrier (CC0 1.0)
+
+3. REALISTIC PBR TEXTURES & 2K HDRI SKYBOXES (Poly Haven — https://polyhaven.com)
+   - Wet Highway Asphalt Base PBR (Albedo, OpenGL Normal, ARM/Roughness):
+     https://polyhaven.com/a/asphalt_02 (CC0 1.0)
+   - Coastal Mediterranean Beach Sand PBR (Albedo, OpenGL Normal, ARM/Roughness):
+     https://polyhaven.com/a/coast_sand_01 (CC0 1.0)
+   - Track 1 Dramatic Late-Afternoon / Dusk HDRI Skybox (2K .hdr):
+     https://polyhaven.com/a/belfast_sunset_puresky (CC0 1.0)
+   - Track 2 Moody Night HDRI Skybox (2K .hdr):
+     https://polyhaven.com/a/dikhololo_night (CC0 1.0)
+
+4. MODULAR TRACK GEOMETRY & AUDIO SFX (Kenney CC0 Packs — https://kenney.nl/assets)
+   - Track Road/Ramp/Bridge Meshes (re-textured with wet PBR asphalt & concrete):
+     https://kenney.nl/assets/racing-kit (CC0 1.0)
+     https://kenney.nl/assets/city-kit-roads (CC0 1.0)
+     https://kenney.nl/assets/train-kit (CC0 1.0)
+   - Audio SFX (Collisions, Power-Up Pickups, UI Clicks, Win Jingle):
+     https://kenney.nl/assets/impact-sounds (CC0 1.0)
+     https://kenney.nl/assets/interface-sounds (CC0 1.0)
+     https://kenney.nl/assets/music-jingles (CC0 1.0)
+
+5. CORNICHE ROADSIDE LIFE, NILE BOATS & SPECTATORS (CC0 1.0)
+   - Mint CC0 Props (Nile Boats & Street Kiosk):
+     https://mint.gg/free-3d-models/white-sailboat (CC0 1.0)
+     https://mint.gg/free-3d-models/small-fishing-boat (CC0 1.0)
+     https://mint.gg/free-3d-models/wooden-rowboat (CC0 1.0)
+     https://mint.gg/free-3d-models/street-food-kiosk (CC0 1.0)
+   - Quaternius CC0 Low-Poly Pedestrians & Street Props (via quaternius.com / CC0):
+     Modular Men & Women (Casual, Beach, Suit, Worker, Formal pedestrians — re-posed out of T-pose)
+     Medieval Village / Platformer Packs (ParkBench_Classic, ParkBench_Simple, MarketStall_Red,
+     MarketStall_Compact, PromenadeFence, CornicheFlag, CornicheGazebo) — License: CC0 1.0
+   - Custom Bilingual Signage Textures (Assiut Corniche & Night Harbor Signs / Awnings):
+     Sign_AssiutCafe.png, Sign_AssiutKiosk.png, Sign_AssiutWelcome.png,
+     Sign_NightHarbor.png (+ _Emit), Sign_NightLounge.png (+ _Emit),
+     Awning_RedCream.png, Awning_TealGold.png — Authored for Assiut Corniche Rush.

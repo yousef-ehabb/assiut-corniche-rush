@@ -1,0 +1,336 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+// Controls Main Menu, 3D Car Selection (P1 -> P2), Track Selection, and How to Play.
+// All menus use English UI typography with Assiut Corniche Rush branding.
+public class MenuManager : MonoBehaviour
+{
+    public enum MenuScreen { Main, CarSelectP1, CarSelectP2, TrackSelect, HowToPlay }
+
+    [Header("Panels")]
+    public GameObject mainPanel;
+    public GameObject carSelectPanel;
+    public GameObject trackSelectPanel;
+    public GameObject howToPlayPanel;
+
+    [Header("3D Scene Staging")]
+    public GameObject mainHeroGroup;
+    public GameObject carSelectStage;
+    public Transform previewPivot;
+    public float turntableSpeed = 24f;
+    public VehicleSpec[] vehicleRoster;
+    public GameObject[] previewModels;
+
+    [Header("Car Select UI")]
+    public Text carSelectHeaderText;
+    public Text carSelectBadgeText;
+    public Image carSelectBadgeBg;
+    public Image carSelectAccentLine;
+    public Text carNameText;
+    public Text carCategoryText;
+    public Text carCounterText;
+    public Text carSelectHintText;
+    public Text carSelectOpponentText;
+    public Image speedBarFill;
+    public Image accelBarFill;
+    public Image handlingBarFill;
+    public Image confirmButtonBg;
+    public Text confirmButtonText;
+    public Sprite p1AccentSprite;
+    public Sprite p2AccentSprite;
+
+    [Header("Track Select Matchup")]
+    public Text matchupSummaryText;
+
+    [Header("Audio")]
+    public AudioSource uiClickSound;
+    public AudioSource uiConfirmSound;
+
+    MenuScreen currentScreen = MenuScreen.Main;
+    int browseIndex;
+    float targetSpeedFill;
+    float targetAccelFill;
+    float targetHandlingFill;
+
+    public MenuScreen CurrentScreen => currentScreen;
+    public int BrowseIndex => browseIndex;
+
+    void Start()
+    {
+        Time.timeScale = 1f;
+        ShowMainPanel(false);
+    }
+
+    void Update()
+    {
+        // Slowly rotate the active garage vehicle inside the 3D showroom.
+        if ((currentScreen == MenuScreen.CarSelectP1 || currentScreen == MenuScreen.CarSelectP2) && previewPivot != null)
+            previewPivot.Rotate(0f, turntableSpeed * Time.deltaTime, 0f, Space.World);
+
+        // Smoothly animate stat bars whenever browsing cars.
+        if (speedBarFill != null) speedBarFill.fillAmount = Mathf.Lerp(speedBarFill.fillAmount, targetSpeedFill, Time.unscaledDeltaTime * 10f);
+        if (accelBarFill != null) accelBarFill.fillAmount = Mathf.Lerp(accelBarFill.fillAmount, targetAccelFill, Time.unscaledDeltaTime * 10f);
+        if (handlingBarFill != null) handlingBarFill.fillAmount = Mathf.Lerp(handlingBarFill.fillAmount, targetHandlingFill, Time.unscaledDeltaTime * 10f);
+
+        HandleKeyboardShortcuts();
+    }
+
+    void HandleKeyboardShortcuts()
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb == null) return;
+
+        if (currentScreen == MenuScreen.CarSelectP1 || currentScreen == MenuScreen.CarSelectP2)
+        {
+            if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame)
+                NextCar();
+            else if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame)
+                PrevCar();
+            else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)
+                ConfirmCar();
+            else if (kb.escapeKey.wasPressedThisFrame)
+                BackFromCarSelect();
+        }
+        else if (currentScreen == MenuScreen.TrackSelect)
+        {
+            if (kb.escapeKey.wasPressedThisFrame)
+                ShowP2CarSelect();
+        }
+        else if (currentScreen == MenuScreen.HowToPlay)
+        {
+            if (kb.escapeKey.wasPressedThisFrame)
+                ShowMainPanel();
+        }
+    }
+
+    public void ShowMainPanel() => ShowMainPanel(true);
+
+    void ShowMainPanel(bool withSound)
+    {
+        if (withSound) PlayClick();
+        currentScreen = MenuScreen.Main;
+        SetActivePanels(true, false, false, false);
+        SetStageMode(false);
+    }
+
+    // Main Menu "PLAY" starts the NFS/Blur style P1 -> P2 -> Track Select flow.
+    public void StartCarSelectionFlow()
+    {
+        ShowP1CarSelect();
+    }
+
+    public void ShowP1CarSelect()
+    {
+        PlayClick();
+        currentScreen = MenuScreen.CarSelectP1;
+        SetActivePanels(false, true, false, false);
+        SetStageMode(true);
+        browseIndex = VehicleSelection.ClampIndex(VehicleSelection.P1Index, RosterCount());
+        RefreshCarSelectUI();
+    }
+
+    public void ShowP2CarSelect()
+    {
+        PlayClick();
+        currentScreen = MenuScreen.CarSelectP2;
+        SetActivePanels(false, true, false, false);
+        SetStageMode(true);
+        browseIndex = VehicleSelection.ClampIndex(VehicleSelection.P2Index, RosterCount());
+        RefreshCarSelectUI();
+    }
+
+    public void ShowTrackSelect()
+    {
+        PlayClick();
+        currentScreen = MenuScreen.TrackSelect;
+        SetActivePanels(false, false, true, false);
+        SetStageMode(false);
+        UpdateMatchupText();
+    }
+
+    public void ShowHowToPlay()
+    {
+        PlayClick();
+        currentScreen = MenuScreen.HowToPlay;
+        SetActivePanels(false, false, false, true);
+        SetStageMode(false);
+    }
+
+    public void PrevCar()
+    {
+        if (RosterCount() == 0) return;
+        PlayClick();
+        browseIndex = VehicleSelection.ClampIndex(browseIndex - 1, RosterCount());
+        RefreshCarSelectUI();
+    }
+
+    public void NextCar()
+    {
+        if (RosterCount() == 0) return;
+        PlayClick();
+        browseIndex = VehicleSelection.ClampIndex(browseIndex + 1, RosterCount());
+        RefreshCarSelectUI();
+    }
+
+    public void SelectCarIndex(int idx)
+    {
+        if (RosterCount() == 0) return;
+        browseIndex = VehicleSelection.ClampIndex(idx, RosterCount());
+        RefreshCarSelectUI();
+    }
+
+    public void ConfirmCar()
+    {
+        PlayConfirm();
+        if (currentScreen == MenuScreen.CarSelectP1)
+        {
+            VehicleSelection.P1Index = VehicleSelection.ClampIndex(browseIndex, RosterCount());
+            ShowP2CarSelect();
+        }
+        else if (currentScreen == MenuScreen.CarSelectP2)
+        {
+            VehicleSelection.P2Index = VehicleSelection.ClampIndex(browseIndex, RosterCount());
+            ShowTrackSelect();
+        }
+    }
+
+    public void BackFromCarSelect()
+    {
+        if (currentScreen == MenuScreen.CarSelectP2) ShowP1CarSelect();
+        else ShowMainPanel();
+    }
+
+    public void StartTrack1()
+    {
+        PlayConfirm();
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("Track1_Corniche");
+    }
+
+    public void StartTrack2()
+    {
+        PlayConfirm();
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("Track2_NightCorniche");
+    }
+
+    public void QuitGame()
+    {
+        PlayClick();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    void SetActivePanels(bool main, bool car, bool track, bool how)
+    {
+        if (mainPanel != null) mainPanel.SetActive(main);
+        if (carSelectPanel != null) carSelectPanel.SetActive(car);
+        if (trackSelectPanel != null) trackSelectPanel.SetActive(track);
+        if (howToPlayPanel != null) howToPlayPanel.SetActive(how);
+    }
+
+    void SetStageMode(bool showroom)
+    {
+        if (mainHeroGroup != null) mainHeroGroup.SetActive(!showroom);
+        if (carSelectStage != null) carSelectStage.SetActive(showroom);
+        if (showroom && previewPivot != null)
+            previewPivot.rotation = Quaternion.Euler(0f, 148f, 0f);
+    }
+
+    void RefreshCarSelectUI()
+    {
+        int count = RosterCount();
+        bool isP1 = currentScreen == MenuScreen.CarSelectP1;
+        Color accent = isP1 ? new Color(1.0f, 0.78f, 0.08f) : new Color(0.0f, 0.90f, 1.0f);
+
+        if (carSelectHeaderText != null)
+            carSelectHeaderText.text = isP1 ? "PLAYER 1  //  SELECT YOUR RIDE" : "PLAYER 2  //  SELECT YOUR RIDE";
+        if (carSelectBadgeText != null)
+        {
+            carSelectBadgeText.text = isP1 ? "P1" : "P2";
+            carSelectBadgeText.color = new Color(0.04f, 0.05f, 0.08f);
+        }
+        if (carSelectBadgeBg != null) carSelectBadgeBg.color = accent;
+        if (carSelectAccentLine != null) carSelectAccentLine.color = accent;
+        if (confirmButtonBg != null)
+            confirmButtonBg.sprite = isP1 ? (p1AccentSprite != null ? p1AccentSprite : confirmButtonBg.sprite)
+                                          : (p2AccentSprite != null ? p2AccentSprite : confirmButtonBg.sprite);
+        if (confirmButtonText != null)
+        {
+            confirmButtonText.text = isP1 ? "CONFIRM P1  >" : "SELECT TRACK  >";
+            confirmButtonText.color = isP1 ? new Color(0.03f, 0.04f, 0.06f) : new Color(0.92f, 0.99f, 1.0f);
+        }
+
+        if (carSelectHintText != null)
+            carSelectHintText.text = isP1
+                ? "A / D  OR  LEFT / RIGHT  BROWSE     •     ENTER  CONFIRM P1     •     ESC  BACK"
+                : "A / D  OR  LEFT / RIGHT  BROWSE     •     ENTER  CONFIRM P2     •     ESC  P1 GARAGE";
+
+        if (carSelectOpponentText != null)
+        {
+            if (isP1)
+                carSelectOpponentText.text = "CONTROLS: W A S D + LEFT SHIFT (NITRO)";
+            else
+                carSelectOpponentText.text = "P1 LOCKED: " + GetVehicleName(VehicleSelection.P1Index) + "   •   P2: ARROWS + RIGHT SHIFT";
+        }
+
+        if (previewModels != null)
+        {
+            for (int i = 0; i < previewModels.Length; i++)
+                if (previewModels[i] != null)
+                    previewModels[i].SetActive(i == browseIndex);
+        }
+
+        if (count > 0 && browseIndex < count && vehicleRoster[browseIndex] != null)
+        {
+            VehicleSpec spec = vehicleRoster[browseIndex];
+            if (carNameText != null) carNameText.text = spec.displayName;
+            if (carCategoryText != null)
+            {
+                carCategoryText.text = spec.category;
+                carCategoryText.color = accent;
+            }
+            if (carCounterText != null) carCounterText.text = (browseIndex + 1).ToString("00") + " / " + count.ToString("00");
+            targetSpeedFill = spec.speedRating;
+            targetAccelFill = spec.accelRating;
+            targetHandlingFill = spec.handlingRating;
+        }
+    }
+
+    void UpdateMatchupText()
+    {
+        if (matchupSummaryText == null) return;
+        matchupSummaryText.text =
+            "P1: " + GetVehicleName(VehicleSelection.P1Index) +
+            "     VS     " +
+            "P2: " + GetVehicleName(VehicleSelection.P2Index);
+    }
+
+    string GetVehicleName(int idx)
+    {
+        int c = RosterCount();
+        if (c == 0) return idx == 0 ? "ASSIUT TAXI" : "NILE MICROBUS";
+        var spec = vehicleRoster[VehicleSelection.ClampIndex(idx, c)];
+        return spec != null ? spec.displayName : "STREET CAR";
+    }
+
+    int RosterCount() => vehicleRoster != null ? vehicleRoster.Length : 0;
+
+    void PlayClick()
+    {
+        if (uiClickSound != null && Time.timeSinceLevelLoad > 0.05f)
+            uiClickSound.Play();
+    }
+
+    void PlayConfirm()
+    {
+        if (uiConfirmSound != null && Time.timeSinceLevelLoad > 0.05f)
+            uiConfirmSound.Play();
+        else PlayClick();
+    }
+}

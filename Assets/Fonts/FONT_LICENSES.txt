@@ -1,0 +1,17 @@
+RACING FONTS — SOURCES & LICENSES (All SIL Open Font License 1.1)
+================================================================
+
+1. Orbitron (Bold 700, ExtraBold 800, Black 900)
+   Used for: Game Logo, Speedometer Numbers, Position Badges (1ST/2ND), Countdown (3-2-1-GO!), Winner Header.
+   Source: https://fonts.google.com/specimen/Orbitron
+   License: SIL Open Font License 1.1 (Orbitron_OFL.txt)
+
+2. Exo 2 (SemiBold/Bold/ExtraBold/Black Italic)
+   Used for: Street-racing subtitles, Buttons, Toast banners, Menu headings.
+   Source: https://fonts.google.com/specimen/Exo+2
+   License: SIL Open Font License 1.1 (Exo2_OFL.txt)
+
+3. Rajdhani (SemiBold 600, Bold 700)
+   Used for: Compact HUD labels (KM/H, LAP, NITRO), Controls guide, Track descriptions.
+   Source: https://fonts.google.com/specimen/Rajdhani
+   License: SIL Open Font License 1.1 (Rajdhani_OFL.txt)

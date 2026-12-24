@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Assiut Corniche Rush — Project Report (CS General Sec 6)</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 5mm 8mm;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    font-size: 6.75pt;
+    line-height: 1.13;
+    color: #16202e;
+    background: #ffffff;
+  }
+  .header {
+    background: #0d1118;
+    color: #ffffff;
+    padding: 5.5px 10px;
+    border-radius: 4px;
+    border-bottom: 3px solid #ffbe14;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .header h1 {
+    font-size: 12.5pt;
+    font-style: italic;
+    color: #ffbe14;
+    letter-spacing: 0.4px;
+    margin-bottom: 1px;
+  }
+  .header .sub {
+    font-size: 7.2pt;
+    color: #d6e2f2;
+  }
+  .badge {
+    text-align: right;
+    font-size: 7.1pt;
+    color: #00e2ff;
+    font-weight: 600;
+  }
+  h2 {
+    font-size: 7.9pt;
+    color: #0d1118;
+    border-bottom: 1.2px solid #cbd5e1;
+    padding-bottom: 1px;
+    margin: 3.5px 0 2px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  p {
+    margin-bottom: 2px;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-bottom: 2px;
+  }
+  .card {
+    background: #f5f7fb;
+    border: 1px solid #d4dde8;
+    border-left: 3px solid #00a2c7;
+    border-radius: 3px;
+    padding: 3px 5.5px;
+  }
+  .card.gold {
+    border-left-color: #e6a800;
+  }
+  .card strong {
+    color: #0d1118;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 2.5px;
+    font-size: 6.65pt;
+  }
+  th {
+    background: #111827;
+    color: #ffbe14;
+    text-align: left;
+    padding: 1.6px 4px;
+    font-weight: 600;
+  }
+  td {
+    border: 1px solid #d6e0ec;
+    padding: 1.3px 3.5px;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td {
+    background: #f8fafd;
+  }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 6.95pt;
+    background: #eaf0f8;
+    padding: 0.5px 2px;
+    border-radius: 2px;
+    color: #0d3b75;
+  }
+  a {
+    color: #1358a8;
+    text-decoration: none;
+  }
+  ul {
+    padding-left: 13px;
+  }
+  li {
+    margin-bottom: 1.2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>ASSIUT CORNICHE RUSH</h1>
+    <div class="sub">2-Player Local Split-Screen Street Racer &bull; 6-Car Garage Showdown Along the Assiut Nile Corniche (Unity 6.6 URP)</div>
+  </div>
+  <div class="badge">
+    Computer Animation Project 2<br>
+    Section: CS General &mdash; Sec 6<br>
+    December 2026
+  </div>
+</div>
+
+<h2>1. Game Concept, Garage Selection &amp; Two-Track Design</h2>
+<p>
+  <strong>Assiut Corniche Rush</strong> is a Blur / Need-for-Speed inspired split-screen street racer set along the Assiut Nile Corniche. After clicking <strong>PLAY</strong>, the game runs a 3D turntable garage flow: <strong>Main Menu &rarr; P1 Car Select &rarr; P2 Car Select &rarr; Track Select &rarr; Race</strong>. Both players choose from <strong>6 realistic imported CC0 vehicles</strong> with tuned <em>Top Speed</em>, <em>Acceleration</em>, and <em>Handling</em> stats that directly modify <code>CarController</code> physics. Controls: P1 (<code>WASD + Left Shift</code>, <code>R</code> respawn) vs. P2 (<code>Arrows + Right Shift</code>, <code>Backspace</code> respawn); Garage navigation: <code>A/D</code> or <code>Left/Right</code>, <code>Enter</code> confirm, <code>Esc</code> back.
+</p>
+<div class="two-col">
+  <div class="card gold">
+    <strong>Track 1: Nile Corniche Dusk (Easy &mdash; SkyRoads 1-1)</strong><br>
+    Moody twilight sunset along wet reflective Corniche asphalt (lane markings &amp; apex drift skidmarks), concrete Jersey barriers, Egyptian apartments, date/coconut palms, Assiut highway gantry signage (<code>كورنيش أسيوط</code>), blue tram, 4 ordered checkpoints, and 2 laps.
+  </div>
+  <div class="card">
+    <strong>Track 2: Assiut Night Overpass (Hard &mdash; SkyRoads 10-3)</strong><br>
+    Midnight elevated bridge highway with neon cyan/magenta barrier strips, LED streetlamps, Xenon headlights, steep +5 m overpass ramps, 3 open jump chasms, twin Nitro/Jump Pads, lit harbor piers, and 5 pre-gap checkpoints with automatic fall respawn.
+  </div>
+</div>
+
+<h2>2. C# Script Architecture &amp; Systems (8 Gameplay Scripts)</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:19%;">Script File</th>
+      <th style="width:81%;">Role &amp; Technical Responsibilities</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>IntroCinematic.cs</code></td>
+      <td>Plays a skippable 10.4s NFS/F&amp;F launch opening in <code>MainMenu</code> (black fade-in, letterbox bars, Corniche flyover past Assiut Barrage sign, JDM Coupe roll-in + headlights/smoke/Nitro + <code>engine-loop</code> rev, orbit, title slam + light streak, handoff to live menu; any key/click/<code>Esc</code> skips).</td>
+    </tr>
+    <tr>
+      <td><code>VehicleSelection.cs</code></td>
+      <td>Defines serializable <code>VehicleSpec</code> (prefab, collider fit, bumper FX offsets, stat bar ratings, tuned physics values) and persists <code>P1Index</code> / <code>P2Index</code> across scene loads.</td>
+    </tr>
+    <tr>
+      <td><code>CarController.cs</code></td>
+      <td>Arcade <code>Rigidbody</code> driving via <code>UnityEngine.InputSystem</code> (<code>Keyboard.current</code>) for P1/P2; lateral grip, upright stabilization, capped depenetration &amp; smooth capsule skid-belly, nitro tank drain/refill, wheel spin (Microbus), brake glow, wall-scrape sparks + camera shake, afterburners, tire smoke, Shield ring, engine pitch &amp; crash SFX.</td>
+    </tr>
+    <tr>
+      <td><code>ChaseCamera.cs</code></td>
+      <td>Close-up Blur/NFS-style split-screen chase camera (P1 top, P2 bottom) with smooth follow lag, dynamic turbo FOV kick (58&deg; &rarr; 73&deg;), Perlin impact shake, pullback, and radial peripheral speed-lines particles during Nitro/Shift boost.</td>
+    </tr>
+    <tr>
+      <td><code>RaceManager.cs</code></td>
+      <td>Spawns each player's selected garage prefab &amp; stats on <code>Awake()</code>, runs <code>3-2-1-GO!</code> countdown, 2 laps, strict checkpoint order, live <code>1ST/2ND</code> ranking, wrong-way &amp; checkpoint toasts, fall respawn, NFS split-screen HUD, Pause (<code>Esc</code>), How to Play &amp; Winner screen.</td>
+    </tr>
+    <tr>
+      <td><code>PowerUp.cs</code></td>
+      <td>Blur-style neon pads (<code>Nitro</code> dual canisters, <code>Shield</code> energy bubble, <code>OilSlick</code> purple barrel, <code>JumpPad</code> orange chevrons) with floating icon badges, point glow, pickup flash/SFX, burst particles &amp; radial recharge timer ring.</td>
+    </tr>
+    <tr>
+      <td><code>Checkpoint.cs</code></td>
+      <td>Trigger gate storing <code>checkpointIndex</code> and <code>isFinishLine</code>; saves lane-offset respawn transforms to prevent overlap.</td>
+    </tr>
+    <tr>
+      <td><code>MenuManager.cs</code></td>
+      <td>Drives <code>MainMenu</code> diorama, close-up P1/P2 3D rotating bottom-bar garage with mid-height side arrows, animated stat bars &amp; keyboard shortcuts (<code>A/D</code>, <code>Arrows</code>, <code>Enter</code>, <code>Esc</code>), Track Select matchup summary, How to Play, SFX &amp; scene loading.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="two-col">
+  <div class="card">
+    <strong>Audio &amp; VFX Systems</strong>
+    <ul>
+      <li><strong>SFX:</strong> Custom <code>intro-score.wav</code> + engine rev, speed-pitched <code>engine-loop.wav</code>, pickup chime, oil buzz, collision impact, UI click &amp; win jingle.</li>
+      <li><strong>Particles (4+ URP Systems):</strong> Blue-to-orange Nitro afterburners, drift tire smoke, metallic collision sparks, neon pad bursts, and camera speed lines.</li>
+    </ul>
+  </div>
+  <div class="card gold">
+    <strong>Lighting, Post-Processing &amp; Materials</strong>
+    <ul>
+      <li><strong>URP Post-FX:</strong> ACES Tonemapping, balanced HDR Bloom, high-contrast Color Adjustments, Split Toning (twilight dusk vs. neon night), and Vignette.</li>
+      <li><strong>PBR Maps:</strong> Normal-mapped wet dark asphalt with puddle smoothness variation, weathered concrete barriers, glossy/matte car paint &amp; HDR emission.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>3. Third-Party Asset Sources &amp; Licenses (CC0 1.0 &amp; SIL OFL 1.1)</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:24%;">Asset / Vehicle</th>
+      <th style="width:41%;">Exact Source URL</th>
+      <th style="width:35%;">Details &amp; License</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Assiut Taxi</strong> (18,858 tris)</td>
+      <td><a href="https://mint.gg/free-3d-models/yellow-taxi-cab">https://mint.gg/free-3d-models/yellow-taxi-cab</a></td>
+      <td>Black-and-yellow metallic Egyptian sedan livery, emissive roof sign/lights. Welded wheels. <strong>CC0 1.0</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Nile Microbus</strong> (19,398 tris)</td>
+      <td><a href="https://mint.gg/free-3d-models/egyptian-microbus">https://mint.gg/free-3d-models/egyptian-microbus</a></td>
+      <td>Metallic silver-grey &amp; cobalt blue HiAce van with <strong>4 separated spinning wheels</strong>. <strong>CC0 1.0</strong></td>
+    </tr>
+    <tr>
+      <td><strong>JDM Tuner Coupe</strong> (19,656 tris)</td>
+      <td><a href="https://mint.gg/free-3d-models/jdm-tuner-sports-car">https://mint.gg/free-3d-models/jdm-tuner-sports-car</a></td>
+      <td>Midnight purple drift coupe, carbon hood, gold rims, GT wing &amp; high handling. Welded wheels. <strong>CC0 1.0</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Black Muscle GT</strong> (18,576 tris)</td>
+      <td><a href="https://mint.gg/free-3d-models/matte-black-coupe">https://mint.gg/free-3d-models/matte-black-coupe</a></td>
+      <td>Matte stealth V8 fastback with LED DRLs, red calipers &amp; top speed/accel. Welded wheels. <strong>CC0 1.0</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Night Apex SUV</strong> (19,974 tris)</td>
+      <td><a href="https://mint.gg/free-3d-models/black-suv">https://mint.gg/free-3d-models/black-suv</a></td>
+      <td>Heavy black street 4x4 with chrome grille &amp; longest nitro efficiency. Welded wheels. <strong>CC0 1.0</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Patrol Interceptor</strong> (19,778 tris)</td>
+      <td><a href="https://mint.gg/free-3d-models/black-and-white-police-car">https://mint.gg/free-3d-models/black-and-white-police-car</a></td>
+      <td>Black-and-white pursuit sedan with glowing red/blue roof lightbar emission. Welded wheels. <strong>CC0 1.0</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Realistic Corniche Props</strong><br>(8 GLB&rarr;OBJ Models)</td>
+      <td><a href="https://github.com/mintdotgg/free-3d-models">github.com/mintdotgg/free-3d-models</a>: apartments (Egyptian &amp; Art Deco), hotel, date/coconut palms, blue tram, LED streetlight, billboard</td>
+      <td>Real assembled Unity scene props with night window emission &amp; custom Assiut Arabic/English signs. <strong>CC0 1.0</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Poly Haven PBR, Barrier &amp; HDRIs</strong></td>
+      <td><a href="https://polyhaven.com/a/concrete_road_barrier">concrete_road_barrier</a> &bull; <a href="https://polyhaven.com/a/asphalt_02">asphalt_02</a> &bull; <a href="https://polyhaven.com/a/coast_sand_01">coast_sand_01</a><br><a href="https://polyhaven.com/a/belfast_sunset_puresky">belfast_sunset_puresky</a> &bull; <a href="https://polyhaven.com/a/dikhololo_night">dikhololo_night</a></td>
+      <td>Photoscanned concrete Jersey barriers (FBX+PBR), wet asphalt base, beach sand &amp; 2K dusk/night HDRIs. <strong>CC0 1.0</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Kenney Roads &amp; Audio</strong></td>
+      <td><a href="https://kenney.nl/assets/racing-kit">racing-kit</a> &bull; <a href="https://kenney.nl/assets/impact-sounds">impact-sounds</a> &bull; <a href="https://kenney.nl/assets/interface-sounds">interface-sounds</a> &bull; <a href="https://kenney.nl/assets/music-jingles">music-jingles</a></td>
+      <td>UV-remapped road/ramp/bridge meshes, collision/pickup/UI/countdown SFX &amp; win jingle (+ custom PCM engine loop). <strong>CC0 1.0</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Google Fonts (Racing UI)</strong></td>
+      <td><a href="https://fonts.google.com/specimen/Orbitron">Orbitron</a> &bull; <a href="https://fonts.google.com/specimen/Exo+2">Exo 2 Italic</a> &bull; <a href="https://fonts.google.com/specimen/Rajdhani">Rajdhani</a></td>
+      <td><code>Orbitron</code> (logo, speedo, countdown, ranks), <code>Exo 2 Italic</code> (buttons, toasts), <code>Rajdhani</code> (labels, controls). <strong>SIL OFL 1.1</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4. Play-Mode Verification &amp; Key Fixes</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:20%;">System Audited</th>
+      <th style="width:80%;">Issues Fixed &amp; Final Verified Result (0 Console Errors Across All Scenes)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Car PBR Materials</strong></td>
+      <td>Fixed black patches &amp; jagged seams across all 6 cars by removing the forced <code>+0.25</code>/<code>0.58</code> metallic override on tires/trim and coarse polygon-cut masks, applying smooth shadow lift, <code>CompressedHQ</code> BC7 textures, <code>ReflectionProbe</code> showroom lighting, and dark stealth tints on <code>Mat_MuscleGT</code>/<code>Mat_NightSUV</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Garage, Camera &amp; Track Colliders</strong></td>
+      <td>Redesigned <code>CarSelectPanel</code> (close-up hero car, mid-height side arrows, bottom stat/confirm bar). Moved <code>ChaseCamera</code> closer (<code>4.95m</code>, impact shake). Removed 16 scenery colliders, shrunk 69 oversized guardrails to <code>1.05m</code>, and closed the <code>2.89m</code> <code>roadStart</code> gap (cars grounded at <code>y=0.21</code> / <code>2.51</code>, <code>0</code> phantom hits).</td>
+    </tr>
+    <tr>
+      <td><strong>Power-Ups &amp; Full Flow</strong></td>
+      <td>Built distinct 3D <code>Nitro</code>, <code>Shield</code>, <code>OilSlick</code> &amp; <code>JumpPad</code> pads with non-bleed icon badges &amp; cooldown rings. Verified <code>Main Menu &rarr; P1 &rarr; P2 &rarr; Track Select &rarr; Track 1 / Track 2 &rarr; Pause</code> with <strong>0 Console errors</strong>. Temporary <code>Assets/Editor</code> scripts removed.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>5. Team Contributions (CS General &mdash; Sec 6)</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:27%;">Team Member / Role</th>
+      <th style="width:73%;">Primary Contributions (Editable in <code>Documentation/ProjectReport_Source.html</code>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Member 1</strong> &mdash; Gameplay &amp; Physics</td>
+      <td><code>CarController.cs</code>, <code>VehicleSelection.cs</code> tuning stats, Unity Input System two-player mapping, ramp stabilization, sparks &amp; <code>ChaseCamera.cs</code> FOV kick.</td>
+    </tr>
+    <tr>
+      <td><strong>Member 2</strong> &mdash; 3D Assets, Garage &amp; Tracks</td>
+      <td>Sourcing all 6 CC0 cars + 8 Corniche props, Assiut branding/signage, wet asphalt PBR &amp; HDRI exposure, assembling <code>MainMenu</code>, <code>Track1_Corniche</code> &amp; <code>Track2_NightCorniche</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Member 3</strong> &mdash; Race Systems, UI &amp; Audio</td>
+      <td><code>IntroCinematic.cs</code> launch sequence, <code>RaceManager.cs</code> dynamic vehicle spawning, <code>MenuManager.cs</code> 3D garage, <code>Checkpoint.cs</code>, <code>PowerUp.cs</code>, NFS English HUD/menus &amp; audio.</td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>
